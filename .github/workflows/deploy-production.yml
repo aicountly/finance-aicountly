@@ -324,13 +324,13 @@ jobs:
         if: hashFiles('server-php/**') != ''
         env:
           REMOTE_ROOT: ${{ secrets.PROD_SSH_REMOTE_ROOT }}
-          # cPanel hosts sometimes expose the CLI as e.g. /usr/local/bin/ea-php83;
-          # set the PROD_PHP_BIN repository variable if plain `php` is not PHP 8.1+ CLI.
-          PHP_BIN: ${{ vars.PROD_PHP_BIN || 'php' }}
+          # S01's deploy sandbox has no php on PATH: api/bin/ops/find-php.sh names the interpreter.
+          # The PROD_PHP_BIN repository variable, when set, is used if it passes the same check.
+          PHP_BIN: ${{ vars.PROD_PHP_BIN }}
         run: |
           # The SSH session starts in the account's home directory, so a relative
           # REMOTE_ROOT (public_html) resolves exactly as it did for rsync.
-          ssh deploy-target "cd \"$REMOTE_ROOT\" && $PHP_BIN api/bin/migrate.php"
+          ssh deploy-target "cd \"$REMOTE_ROOT\" && PHP=\$(PHP_BIN='$PHP_BIN' bash api/bin/ops/find-php.sh) && \"\$PHP\" api/bin/migrate.php"
 
       # Console staff roles, live (scripts/ci/live-feature-checks.py; flow-react-app
       # docs/GO_LIVE_VERIFICATION.md): GET /api/health reports console role sync configured, the
